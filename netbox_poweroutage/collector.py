@@ -221,6 +221,12 @@ def _rebuild_matches(sites: list[SitePoint], cfg: dict, now: datetime) -> int:
         for o in active
     ]
     matches = match_sites(sites, records, MAX_MATCH_MILES, suppressed)
+    from dcim.models import Site
+
+    from .models import SiteLocation
+
+    # Site FKs have no DB constraint (shared DB with prod); drop rows for sites deleted elsewhere.
+    SiteLocation.objects.exclude(site_id__in=Site.objects.values("pk")).delete()
     SiteOutage.objects.all().delete()
     SiteOutage.objects.bulk_create(
         [

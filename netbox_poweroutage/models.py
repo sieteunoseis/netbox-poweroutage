@@ -62,9 +62,12 @@ class UtilityFeed(models.Model):
 
 
 class SiteOutage(models.Model):
+    # db_constraint=False on Site FKs: prod shares this DB but may not load the plugin, so Django's
+    # Python-side CASCADE never runs there and a DB FK would block every Site delete. Orphans are
+    # cleaned up by the collector.
     # related_name="+": NetBox's Site page counts every reverse relation with .restrict() and a list view;
     # these plain models have neither, so hide the reverse accessor.
-    site = models.ForeignKey("dcim.Site", on_delete=models.CASCADE, related_name="+")
+    site = models.ForeignKey("dcim.Site", on_delete=models.CASCADE, related_name="+", db_constraint=False)
     outage = models.ForeignKey(Outage, on_delete=models.CASCADE, related_name="site_matches")
     distance_miles = models.FloatField(null=True, blank=True)
     match_kind = models.CharField(max_length=16)
@@ -75,7 +78,7 @@ class SiteOutage(models.Model):
 
 
 class SiteLocation(models.Model):
-    site = models.OneToOneField("dcim.Site", on_delete=models.CASCADE, related_name="+")
+    site = models.OneToOneField("dcim.Site", on_delete=models.CASCADE, related_name="+", db_constraint=False)
     county_fips = models.CharField(max_length=5, null=True, blank=True)
     matched_address = models.CharField(max_length=300, blank=True)
     geocode_source = models.CharField(max_length=32, blank=True)
