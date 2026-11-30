@@ -52,7 +52,8 @@ Then run `manage.py migrate` and restart NetBox.
 | `odin_client_id` / `odin_client_secret` | `""` | Reserved for authenticated ODIN endpoints (unused in 0.1.0) |
 | `collect_interval_minutes` | `5` | System job interval |
 | `pge_interval_minutes` | `15` | Minimum minutes between PGE polls |
-| `pge_details` | `False` | Fetch cause / crew status / estimated restore per PGE outage (one extra call per nearby outage). Off until the request format is confirmed |
+| `pge_details` | `True` | Fetch cause / crew status / estimated restore for PGE outages near a site (one extra call per outage, refreshed every 15 minutes) |
+| `pge_details_radius_miles` | `1` | Only PGE outages within this distance of a site get detail lookups |
 | `default_radius_miles` | `1` | Default radius on the dashboard and site tab |
 | `stale_after_minutes` | `60` | A utility feed older than this is flagged stale |
 | `retention_days` | `90` | Ended outages older than this are purged |

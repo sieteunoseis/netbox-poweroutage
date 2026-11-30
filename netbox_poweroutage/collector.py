@@ -69,6 +69,11 @@ def diff_matches(existing: dict, desired: dict) -> tuple[dict, set, dict]:
     return insert, delete, update
 
 
+def details_candidates(sites: list[SitePoint], records: list[OutageRecord], radius_miles: float) -> set[str]:
+    """PGE outages close enough to a site to be worth one detail call each."""
+    return {m.external_id for m in match_sites(sites, records, radius_miles)}
+
+
 def fetch_source(adapter):
     """adapter.fetch(), with ANY exception returned as a failure so other sources still save."""
     try:
@@ -110,10 +115,12 @@ def _due(source: str, interval_minutes: int, now: datetime) -> bool:
     return last is None or now - last >= timedelta(minutes=interval_minutes) - timedelta(seconds=30)
 
 
-def _with_pge_details(adapter, records: list[OutageRecord], sites: list[SitePoint], now: datetime) -> list:
+def _with_pge_details(
+    adapter, records: list[OutageRecord], sites: list[SitePoint], now: datetime, radius_miles: float
+) -> list:
     from .models import Outage
 
-    near = {m.external_id for m in match_sites(sites, records, MAX_MATCH_MILES)}
+    near = details_candidates(sites, records, radius_miles)
     existing = {
         o.external_id: o.raw
         for o in Outage.objects.filter(source="pge", external_id__in=near).only("external_id", "raw")
@@ -303,7 +310,7 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
         feeds, records = result
         if slug == "pge" and cfg.get("pge_details"):
             try:
-                records = _with_pge_details(adapter, records, sites, now)
+                records = _with_pge_details(adapter, records, sites, now, float(cfg["pge_details_radius_miles"]))
                 _restore_detail_times(records)
             except Exception as exc:  # noqa: BLE001 - details are optional
                 logger.warning("PGE details skipped: %s", exc)

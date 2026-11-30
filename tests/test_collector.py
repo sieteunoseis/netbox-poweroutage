@@ -63,3 +63,15 @@ def test_diff_matches_only_changes():
     assert insert == {(3, 13): (1.0, "distance")}
     assert delete == {(2, 12)}
     assert update == {(1, 11): (2.5, "distance")}
+
+
+def test_details_candidates_within_radius(fixture):
+    from netbox_poweroutage.collector import details_candidates
+    from netbox_poweroutage.matching import SitePoint, match_sites
+    from netbox_poweroutage.sources.pge import parse_pge_events
+
+    _, recs = parse_pge_events(fixture("pge_all_events.json"))
+    brb = SitePoint(1, 45.500509, -122.686345, "41051")
+    ids = details_candidates([brb], recs, 1)
+    expected = {m.external_id for m in match_sites([brb], recs, 1)}
+    assert ids == expected and 0 < len(ids) < len(details_candidates([brb], recs, 5))

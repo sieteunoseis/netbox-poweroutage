@@ -14,5 +14,6 @@ def test_defaults():
     assert d["retention_days"] == 90 and d["tab_weight"] == 9006
 
 
-def test_pge_details_off_by_default():
-    assert config.default_settings["pge_details"] is False
+def test_pge_details_on_within_1_mile():
+    assert config.default_settings["pge_details"] is True
+    assert config.default_settings["pge_details_radius_miles"] == 1
