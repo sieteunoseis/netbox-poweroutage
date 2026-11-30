@@ -19,6 +19,10 @@ Sources are tried in priority order (`sources` setting). When a higher-priority 
 
 Outage locations are approximate. County-level reports match every site in that county.
 
+## Scope
+
+This plugin is **Oregon-focused** today: the PGE source and the ODIN states default to Oregon and Washington, and it was built for an Oregon network. The source adapters are pluggable (`netbox_poweroutage/sources/`), so other utilities or regions can be added by writing one adapter that returns the same outage records.
+
 ## Requirements
 
 - NetBox 4.7.5 or later
@@ -48,6 +52,7 @@ Then run `manage.py migrate` and restart NetBox.
 | `odin_client_id` / `odin_client_secret` | `""` | Reserved for authenticated ODIN endpoints (unused in 0.1.0) |
 | `collect_interval_minutes` | `5` | System job interval |
 | `pge_interval_minutes` | `15` | Minimum minutes between PGE polls |
+| `pge_details` | `False` | Fetch cause / crew status / estimated restore per PGE outage (one extra call per nearby outage). Off until the request format is confirmed |
 | `default_radius_miles` | `10` | Default radius on the dashboard and site tab |
 | `stale_after_minutes` | `60` | A utility feed older than this is flagged stale |
 | `retention_days` | `90` | Ended outages older than this are purged |

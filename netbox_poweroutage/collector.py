@@ -116,7 +116,8 @@ def _with_pge_details(adapter, records: list[OutageRecord], sites: list[SitePoin
         else:
             todo.append(rec)
     for rec in adapter.fetch_details(todo):
-        rec.raw["details_fetched_at"] = now.isoformat()
+        if rec.raw.get("details"):
+            rec.raw["details_fetched_at"] = now.isoformat()
         out.append(rec)
     return out
 
@@ -259,7 +260,7 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
             continue
         try:
             feeds, records = adapter.fetch()
-            if slug == "pge":
+            if slug == "pge" and cfg.get("pge_details"):
                 records = _with_pge_details(adapter, records, sites, now)
                 _restore_detail_times(records)
             results[slug] = (feeds, records)

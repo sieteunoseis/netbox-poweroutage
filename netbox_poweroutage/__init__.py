@@ -31,6 +31,7 @@ class PowerOutageConfig(PluginConfig):
         "odin_client_secret": "",
         "collect_interval_minutes": 5,
         "pge_interval_minutes": 15,
+        "pge_details": False,
         "default_radius_miles": 10,
         "stale_after_minutes": 60,
         "retention_days": 90,
