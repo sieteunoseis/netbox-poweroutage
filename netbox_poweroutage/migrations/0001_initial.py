@@ -9,83 +9,106 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('dcim', '0251_fix_ltree_cascade_triggers'),
+        ("dcim", "0251_fix_ltree_cascade_triggers"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Outage',
+            name="Outage",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
-                ('source', models.CharField(max_length=32)),
-                ('external_id', models.CharField(max_length=200)),
-                ('utility_id', models.CharField(db_index=True, max_length=32)),
-                ('utility_name', models.CharField(blank=True, max_length=200)),
-                ('location_kind', models.CharField(max_length=16)),
-                ('latitude', models.FloatField(blank=True, null=True)),
-                ('longitude', models.FloatField(blank=True, null=True)),
-                ('geometry', models.JSONField(blank=True, null=True)),
-                ('state_fips', models.CharField(blank=True, max_length=2, null=True)),
-                ('county_fips', models.CharField(blank=True, db_index=True, max_length=5, null=True)),
-                ('census_tract', models.CharField(blank=True, max_length=11, null=True)),
-                ('meters_out', models.IntegerField(blank=True, null=True)),
-                ('meters_served', models.IntegerField(blank=True, null=True)),
-                ('cause', models.CharField(blank=True, max_length=200, null=True)),
-                ('status', models.CharField(blank=True, max_length=64, null=True)),
-                ('started_at', models.DateTimeField(blank=True, null=True)),
-                ('estimated_restore_at', models.DateTimeField(blank=True, null=True)),
-                ('first_seen', models.DateTimeField()),
-                ('last_seen', models.DateTimeField()),
-                ('ended_at', models.DateTimeField(blank=True, db_index=True, null=True)),
-                ('raw', models.JSONField(blank=True, default=dict)),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
+                ("source", models.CharField(max_length=32)),
+                ("external_id", models.CharField(max_length=200)),
+                ("utility_id", models.CharField(db_index=True, max_length=32)),
+                ("utility_name", models.CharField(blank=True, max_length=200)),
+                ("location_kind", models.CharField(max_length=16)),
+                ("latitude", models.FloatField(blank=True, null=True)),
+                ("longitude", models.FloatField(blank=True, null=True)),
+                ("geometry", models.JSONField(blank=True, null=True)),
+                ("state_fips", models.CharField(blank=True, max_length=2, null=True)),
+                ("county_fips", models.CharField(blank=True, db_index=True, max_length=5, null=True)),
+                ("census_tract", models.CharField(blank=True, max_length=11, null=True)),
+                ("meters_out", models.IntegerField(blank=True, null=True)),
+                ("meters_served", models.IntegerField(blank=True, null=True)),
+                ("cause", models.CharField(blank=True, max_length=200, null=True)),
+                ("status", models.CharField(blank=True, max_length=64, null=True)),
+                ("started_at", models.DateTimeField(blank=True, null=True)),
+                ("estimated_restore_at", models.DateTimeField(blank=True, null=True)),
+                ("first_seen", models.DateTimeField()),
+                ("last_seen", models.DateTimeField()),
+                ("ended_at", models.DateTimeField(blank=True, db_index=True, null=True)),
+                ("raw", models.JSONField(blank=True, default=dict)),
             ],
             options={
-                'ordering': ['-meters_out'],
-                'constraints': [models.UniqueConstraint(fields=('source', 'external_id'), name='poweroutage_outage_unique')],
+                "ordering": ["-meters_out"],
+                "constraints": [
+                    models.UniqueConstraint(fields=("source", "external_id"), name="poweroutage_outage_unique")
+                ],
             },
         ),
         migrations.CreateModel(
-            name='SiteLocation',
+            name="SiteLocation",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
-                ('county_fips', models.CharField(blank=True, max_length=5, null=True)),
-                ('matched_address', models.CharField(blank=True, max_length=300)),
-                ('geocode_source', models.CharField(blank=True, max_length=32)),
-                ('geocoded_at', models.DateTimeField(blank=True, null=True)),
-                ('site', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='power_location', to='dcim.site')),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
+                ("county_fips", models.CharField(blank=True, max_length=5, null=True)),
+                ("matched_address", models.CharField(blank=True, max_length=300)),
+                ("geocode_source", models.CharField(blank=True, max_length=32)),
+                ("geocoded_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "site",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, related_name="power_location", to="dcim.site"
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='UtilityFeed',
+            name="UtilityFeed",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
-                ('source', models.CharField(max_length=32)),
-                ('utility_id', models.CharField(max_length=32)),
-                ('utility_name', models.CharField(blank=True, max_length=200)),
-                ('resolution', models.CharField(blank=True, max_length=16, null=True)),
-                ('last_received', models.DateTimeField(blank=True, null=True)),
-                ('has_error', models.BooleanField(default=False)),
-                ('error_message', models.TextField(blank=True)),
-                ('total_outages', models.IntegerField(blank=True, null=True)),
-                ('checked_at', models.DateTimeField(blank=True, null=True)),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
+                ("source", models.CharField(max_length=32)),
+                ("utility_id", models.CharField(max_length=32)),
+                ("utility_name", models.CharField(blank=True, max_length=200)),
+                ("resolution", models.CharField(blank=True, max_length=16, null=True)),
+                ("last_received", models.DateTimeField(blank=True, null=True)),
+                ("has_error", models.BooleanField(default=False)),
+                ("error_message", models.TextField(blank=True)),
+                ("total_outages", models.IntegerField(blank=True, null=True)),
+                ("checked_at", models.DateTimeField(blank=True, null=True)),
             ],
             options={
-                'ordering': ['source', 'utility_name'],
-                'constraints': [models.UniqueConstraint(fields=('source', 'utility_id'), name='poweroutage_feed_unique')],
+                "ordering": ["source", "utility_name"],
+                "constraints": [
+                    models.UniqueConstraint(fields=("source", "utility_id"), name="poweroutage_feed_unique")
+                ],
             },
         ),
         migrations.CreateModel(
-            name='SiteOutage',
+            name="SiteOutage",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
-                ('distance_miles', models.FloatField(blank=True, null=True)),
-                ('match_kind', models.CharField(max_length=16)),
-                ('outage', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='site_matches', to='netbox_poweroutage.outage')),
-                ('site', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='power_outages', to='dcim.site')),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
+                ("distance_miles", models.FloatField(blank=True, null=True)),
+                ("match_kind", models.CharField(max_length=16)),
+                (
+                    "outage",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="site_matches",
+                        to="netbox_poweroutage.outage",
+                    ),
+                ),
+                (
+                    "site",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name="power_outages", to="dcim.site"
+                    ),
+                ),
             ],
             options={
-                'ordering': ['distance_miles'],
-                'constraints': [models.UniqueConstraint(fields=('site', 'outage'), name='poweroutage_siteoutage_unique')],
+                "ordering": ["distance_miles"],
+                "constraints": [
+                    models.UniqueConstraint(fields=("site", "outage"), name="poweroutage_siteoutage_unique")
+                ],
             },
         ),
     ]
