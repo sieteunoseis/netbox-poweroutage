@@ -20,7 +20,9 @@ def row(dist, meters, kind="distance", utility="PGE", cause=None, ert=None):
 
 def test_summarize_site_filters_radius_and_keeps_county():
     t = datetime(2026, 11, 30, 20, tzinfo=timezone.utc)
-    s = summarize_site([row(0.4, 5, cause="Trees", ert=t), row(3.0, 10), row(12.0, 100), row(None, 7, "county", "CPI")], 10)
+    s = summarize_site(
+        [row(0.4, 5, cause="Trees", ert=t), row(3.0, 10), row(12.0, 100), row(None, 7, "county", "CPI")], 10
+    )
     assert s.outages == 3
     assert s.meters_out == 22
     assert s.nearest_miles == 0.4

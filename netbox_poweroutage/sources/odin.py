@@ -52,6 +52,7 @@ def parse_odin(
                     by_id[area_id] = outage
 
     records = []
+    county_only: dict[str, OutageRecord] = {}
     for event in events_json.get("outage") or []:
         eia_id = _name(event, "UtilityId")
         county = event.get("communityDescriptor")
@@ -82,6 +83,14 @@ def parse_odin(
             rec.raw["map"] = map_outage
         else:
             rec.geometry = county_geom.get(str(county))
+        if not mrid and rec.external_id in county_only:
+            prev = county_only[rec.external_id]
+            prev.meters_out = (prev.meters_out or 0) + (rec.meters_out or 0)
+            prev.raw["events"].append(event)
+            continue
+        if not mrid:
+            rec.raw = {"events": [event]}
+            county_only[rec.external_id] = rec
         records.append(rec)
 
     feeds = [

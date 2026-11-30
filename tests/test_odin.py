@@ -61,3 +61,21 @@ def test_odin_feeds(parsed, fixture):
     feeds, _ = parsed
     assert len(feeds) == len(fixture("odin_status.json"))
     assert any(f.utility_id == "15248" for f in feeds)
+
+
+def test_odin_county_only_same_utility_county_merged():
+    def ev(meters):
+        return {
+            "communityDescriptor": "53005",
+            "metersAffected": meters,
+            "names": [
+                {"name": "BENTON PUD", "nameType": "UtilityName"},
+                {"name": "1579", "nameType": "UtilityId"},
+            ],
+        }
+
+    _, recs = parse_odin([], {"outage": [ev(5), ev(1)]}, [], "53")
+    assert len(recs) == 1
+    assert recs[0].external_id == "county:1579:53005"
+    assert recs[0].meters_out == 6
+    assert len(recs[0].raw["events"]) == 2
