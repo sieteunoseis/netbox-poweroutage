@@ -64,3 +64,11 @@ def test_pge_adapter_never_sends_mutation(fixture, monkeypatch):
     assert len(fake.bodies) == 3
     assert all(b["query"].lstrip().startswith("query ") for b in fake.bodies)
     assert fake.bodies[1]["variables"] == {"params": {"outageEventId": recs[0].external_id}}
+
+
+def test_pge_details_live_shape_blank_restore(parsed, fixture):
+    _, recs = parsed
+    merged = parse_pge_details(recs[0], fixture("pge_event_details_live.json"))
+    assert merged.cause == "Under Investigation" and merged.status == "S-NEW"
+    assert merged.estimated_restore_at is None
+    assert merged.started_at == datetime(2026, 11, 30, 16, 50, 28, tzinfo=timezone.utc)
