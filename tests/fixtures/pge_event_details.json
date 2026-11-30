@@ -1,0 +1,1 @@
+{"data": {"getOutageEventDetails": {"totalCustomersImpacted": 1, "crewDispatchedStatus": "Pending Assignment", "estimatedTimeOut": "2026-11-30T15:48:09.000Z", "estimatedTimeOn": "2026-11-30T20:00:00.000Z", "cause": "Under Investigation", "lat": "45.41336457", "long": "-122.59601521", "isStorm": false, "noOfReports": 1, "eventStatus": "NEW"}}}
