@@ -62,7 +62,9 @@ class UtilityFeed(models.Model):
 
 
 class SiteOutage(models.Model):
-    site = models.ForeignKey("dcim.Site", on_delete=models.CASCADE, related_name="power_outages")
+    # related_name="+": NetBox's Site page counts every reverse relation with .restrict() and a list view;
+    # these plain models have neither, so hide the reverse accessor.
+    site = models.ForeignKey("dcim.Site", on_delete=models.CASCADE, related_name="+")
     outage = models.ForeignKey(Outage, on_delete=models.CASCADE, related_name="site_matches")
     distance_miles = models.FloatField(null=True, blank=True)
     match_kind = models.CharField(max_length=16)
@@ -73,7 +75,7 @@ class SiteOutage(models.Model):
 
 
 class SiteLocation(models.Model):
-    site = models.OneToOneField("dcim.Site", on_delete=models.CASCADE, related_name="power_location")
+    site = models.OneToOneField("dcim.Site", on_delete=models.CASCADE, related_name="+")
     county_fips = models.CharField(max_length=5, null=True, blank=True)
     matched_address = models.CharField(max_length=300, blank=True)
     geocode_source = models.CharField(max_length=32, blank=True)
