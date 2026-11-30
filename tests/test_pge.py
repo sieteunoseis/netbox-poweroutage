@@ -63,3 +63,4 @@ def test_pge_adapter_never_sends_mutation(fixture, monkeypatch):
     adapter.fetch_details(recs[:2])
     assert len(fake.bodies) == 3
     assert all(b["query"].lstrip().startswith("query ") for b in fake.bodies)
+    assert fake.bodies[1]["variables"] == {"params": {"outageEventId": recs[0].external_id}}

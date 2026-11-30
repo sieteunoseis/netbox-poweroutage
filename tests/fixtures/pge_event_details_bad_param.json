@@ -1,0 +1,1 @@
+{"errors":[{"message":"unknown field input value at `$params.eventId` found for GraphQL type `input OutageEventParams @join__type(graph: BFF_CORE) {\n  outageEventId: ID!\n}\n`","extensions":{"name":"params","code":"VALIDATION_INVALID_TYPE_VARIABLE"}}]}

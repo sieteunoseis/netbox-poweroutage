@@ -108,7 +108,7 @@ class PgeAdapter(OutageSourceAdapter):
             body = {
                 "operationName": "getOutageEventDetails",
                 "query": DETAILS_QUERY,
-                "variables": {"params": {"eventId": rec.external_id}},
+                "variables": {"params": {"outageEventId": rec.external_id}},
             }
             try:
                 out.append(parse_pge_details(rec, self._post(sess, body)))
