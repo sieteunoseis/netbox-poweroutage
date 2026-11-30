@@ -1,0 +1,11 @@
+.poweroutage-map-wrap { position: relative; }
+.poweroutage-map { height: 480px; width: 100%; }
+.poweroutage-banner {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 500;
+  background: rgba(0, 0, 0, 0.6); color: #ffd54f; padding: 2px 10px; border-radius: 4px; font-size: 0.85rem;
+}
+.poweroutage-footer {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 500;
+  background: rgba(0, 0, 0, 0.6); color: #fff; padding: 2px 10px; border-radius: 4px; font-size: 0.85rem;
+}
+.poweroutage-footer:empty { display: none; }

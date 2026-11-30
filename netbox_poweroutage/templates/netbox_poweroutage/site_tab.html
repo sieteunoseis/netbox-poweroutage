@@ -1,0 +1,50 @@
+{% extends 'generic/object.html' %}
+{% load helpers %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        {% if not has_coords %}
+        <div class="alert alert-warning">
+            <i class="mdi mdi-map-marker-off"></i> No coordinates — run Geocode Sites.
+            {% if perms.dcim.change_site %}<a href="{% url 'plugins:netbox_poweroutage:geocode' %}" class="alert-link ms-2">Geocode Sites</a>{% endif %}
+        </div>
+        {% endif %}
+        {% include 'netbox_poweroutage/inc/radius.html' %}
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="mdi mdi-flash-alert"></i> Outages within {{ radius }} miles
+                    <span class="badge text-bg-primary ms-2">{{ matches|length }}</span>
+                    <span class="badge text-bg-secondary ms-1">{{ meters_total }} customers out</span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if map_data %}{% include 'netbox_poweroutage/inc/map.html' %}{% endif %}
+                <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Distance</th><th>Utility</th><th>Customers out</th><th>Cause</th><th>Status</th><th>Started</th><th>Est. restore</th><th>Source</th></tr></thead>
+                    <tbody>
+                    {% for m in matches %}
+                        <tr>
+                            <td>{% if m.match_kind == 'county' %}<span class="badge text-bg-secondary">County-level report</span>{% else %}{{ m.distance_miles|floatformat:1 }} mi{% endif %}</td>
+                            <td>{{ m.outage.utility_name }}</td>
+                            <td>{{ m.outage.meters_out|placeholder }}</td>
+                            <td>{{ m.outage.cause|placeholder }}</td>
+                            <td>{{ m.outage.status|placeholder }}</td>
+                            <td>{% if m.outage.started_at %}{{ m.outage.started_at|date:"Y-m-d H:i" }}{% else %}&mdash;{% endif %}</td>
+                            <td>{% if m.outage.estimated_restore_at %}{{ m.outage.estimated_restore_at|date:"Y-m-d H:i" }}{% else %}&mdash;{% endif %}</td>
+                            <td>{{ m.outage.source|upper }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8" class="text-muted">No active outages within {{ radius }} miles.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        {% include 'netbox_poweroutage/inc/feeds.html' %}
+    </div>
+</div>
+{% endblock %}

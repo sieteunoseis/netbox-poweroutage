@@ -1,0 +1,45 @@
+from datetime import datetime, timedelta, timezone
+
+from netbox_poweroutage.summary import RADIUS_CHOICES, MatchRow, feed_is_stale, parse_radius, summarize_site
+
+
+def test_radius_choices():
+    assert RADIUS_CHOICES == (5, 10, 25, 50)
+
+
+def test_parse_radius_valid_and_invalid():
+    assert parse_radius("25", 10) == 25
+    assert parse_radius("7", 10) == 10
+    assert parse_radius("abc", 10) == 10
+    assert parse_radius(None, 10) == 10
+
+
+def row(dist, meters, kind="distance", utility="PGE", cause=None, ert=None):
+    return MatchRow(dist, kind, meters, utility, cause, ert)
+
+
+def test_summarize_site_filters_radius_and_keeps_county():
+    t = datetime(2026, 11, 30, 20, tzinfo=timezone.utc)
+    s = summarize_site([row(0.4, 5, cause="Trees", ert=t), row(3.0, 10), row(12.0, 100), row(None, 7, "county", "CPI")], 10)
+    assert s.outages == 3
+    assert s.meters_out == 22
+    assert s.nearest_miles == 0.4
+    assert s.utilities == ["CPI", "PGE"]
+    assert s.county_only is False
+    assert s.nearest_cause == "Trees" and s.nearest_restore == t
+
+
+def test_summarize_site_none_within():
+    assert summarize_site([row(12.0, 100)], 10) is None
+
+
+def test_summarize_site_county_only():
+    s = summarize_site([row(None, 7, "county", "CPI")], 5)
+    assert s.county_only is True and s.nearest_miles is None
+
+
+def test_feed_is_stale():
+    now = datetime(2026, 11, 30, 17, tzinfo=timezone.utc)
+    assert feed_is_stale(now - timedelta(minutes=61), 60, now) is True
+    assert feed_is_stale(now - timedelta(minutes=59), 60, now) is False
+    assert feed_is_stale(None, 60, now) is True

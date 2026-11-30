@@ -1,0 +1,11 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'netbox_poweroutage/leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'netbox_poweroutage/outage-map.css' %}">
+<div class="poweroutage-map-wrap">
+    <div class="poweroutage-banner">Locations are approximate</div>
+    <div id="poweroutage-map" class="poweroutage-map"></div>
+    <div class="poweroutage-footer" id="poweroutage-footer"></div>
+</div>
+{{ map_data|json_script:"poweroutage-data" }}
+<script src="{% static 'netbox_poweroutage/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'netbox_poweroutage/outage-map.js' %}"></script>

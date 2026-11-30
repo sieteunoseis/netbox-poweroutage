@@ -1,0 +1,36 @@
+{% load helpers %}
+<div class="card mb-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#poweroutage-feeds" style="cursor: pointer;">
+        <h5 class="card-title mb-0">
+            <i class="mdi mdi-rss"></i> Utility feeds
+            {% if stale_count %}<span class="badge text-bg-warning ms-2">{{ stale_count }} stale or failing</span>{% endif %}
+            <span class="text-muted small ms-2">last collected {% if last_collected %}{{ last_collected|date:"Y-m-d H:i" }}{% else %}never{% endif %}</span>
+            <i class="mdi mdi-chevron-down float-end"></i>
+        </h5>
+    </div>
+    <div id="poweroutage-feeds" class="collapse {% if stale_count %}show{% endif %}">
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Source</th><th>Utility</th><th>Resolution</th><th>Outages</th><th>Last update</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for f in feeds %}
+                    <tr>
+                        <td>{{ f.source|upper }}</td>
+                        <td>{{ f.utility_name }}</td>
+                        <td>{{ f.resolution|placeholder }}</td>
+                        <td>{{ f.total_outages|placeholder }}</td>
+                        <td>{% if f.last_received %}{{ f.last_received|date:"Y-m-d H:i" }}{% else %}&mdash;{% endif %}</td>
+                        <td>
+                            {% if f.has_error %}<span class="badge text-bg-danger" title="{{ f.error_message }}">Error</span>
+                            {% elif f.stale %}<span class="badge text-bg-warning">Stale &gt; {{ stale_after }} min</span>
+                            {% else %}<span class="badge text-bg-success">Fresh</span>{% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No feeds collected yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

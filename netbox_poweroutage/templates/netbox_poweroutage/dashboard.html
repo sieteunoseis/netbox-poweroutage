@@ -1,0 +1,55 @@
+{% extends 'base/layout.html' %}
+{% load helpers %}
+
+{% block title %}Power Outages{% endblock %}
+
+{% block controls %}
+{% if perms.netbox_poweroutage.change_outage %}
+<form method="post" action="{% url 'plugins:netbox_poweroutage:refresh' %}" class="d-inline">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if request.user.is_superuser %}<input type="hidden" name="inline" value="1">{% endif %}
+    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="mdi mdi-refresh"></i> Refresh now</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        {% include 'netbox_poweroutage/inc/radius.html' %}
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="mdi mdi-flash-alert"></i> Sites with outages within {{ radius }} miles
+                    <span class="badge text-bg-primary ms-2">{{ rows|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% include 'netbox_poweroutage/inc/map.html' %}
+                <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Site</th><th>Nearest</th><th>Outages</th><th>Customers out</th><th>Utilities</th><th>Cause (nearest)</th><th>Est. restore (nearest)</th></tr></thead>
+                    <tbody>
+                    {% for r in rows %}
+                        <tr>
+                            <td><a href="{% url 'dcim:site_poweroutage' pk=r.site.pk %}?radius={{ radius }}">{{ r.site.name }}</a></td>
+                            <td>{% if r.s.county_only %}<span class="badge text-bg-secondary">County-level report</span>{% else %}{{ r.s.nearest_miles|floatformat:1 }} mi{% endif %}</td>
+                            <td>{{ r.s.outages }}</td>
+                            <td>{{ r.s.meters_out }}</td>
+                            <td>{{ r.s.utilities|join:", " }}</td>
+                            <td>{{ r.s.nearest_cause|placeholder }}</td>
+                            <td>{% if r.s.nearest_restore %}{{ r.s.nearest_restore|date:"Y-m-d H:i" }}{% else %}&mdash;{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="text-muted">No sites have outages within {{ radius }} miles.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        {% include 'netbox_poweroutage/inc/feeds.html' %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Radius">
+    {% for r in radius_choices %}
+    <a href="?radius={{ r }}" class="btn {% if r == radius %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ r }} mi</a>
+    {% endfor %}
+</div>
