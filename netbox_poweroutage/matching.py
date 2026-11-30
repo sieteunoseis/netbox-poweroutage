@@ -67,12 +67,15 @@ def suppressed_utilities(
     for f in feeds:
         covered.setdefault(f.utility_id, set()).add(f.source)
 
+    # Per utility keep exactly one source: the first fresh one in priority order, else the top-priority
+    # one (shown as stale). Never two at once, so meters are not double-counted.
     result: dict[str, set[str]] = {}
     for utility_id, sources in covered.items():
         ranked = [s for s in priority if s in sources]
-        for i, src in enumerate(ranked):
-            if (src, utility_id) in fresh:
-                for lower in ranked[i + 1 :]:
-                    result.setdefault(lower, set()).add(utility_id)
-                break
+        if not ranked:
+            continue
+        keep = next((s for s in ranked if (s, utility_id) in fresh), ranked[0])
+        for other in ranked:
+            if other != keep:
+                result.setdefault(other, set()).add(utility_id)
     return result

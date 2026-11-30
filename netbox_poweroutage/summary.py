@@ -58,3 +58,7 @@ def summarize_site(rows: list[MatchRow], radius: float) -> SiteSummary | None:
 
 def feed_is_stale(last_received: datetime | None, stale_after_minutes: int, now: datetime) -> bool:
     return last_received is None or now - last_received > timedelta(minutes=stale_after_minutes)
+
+
+def has_coords(site) -> bool:
+    return site.latitude is not None and site.longitude is not None

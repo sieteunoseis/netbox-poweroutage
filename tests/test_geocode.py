@@ -39,3 +39,40 @@ def test_geocode_plan_respects_existing():
     assert plan == {}
     plan, _ = plan_geocode([(1, "505 NW 185th Ave, Beaverton, OR 97007")], overwrite=True, have_coords={1})
     assert list(plan.values()) == [[1]]
+
+
+def _census(*coords):
+    return {
+        "result": {
+            "addressMatches": [
+                {
+                    "matchedAddress": f"A{i}",
+                    "coordinates": {"x": x, "y": y},
+                    "geographies": {"Counties": [{"GEOID": "41051"}]},
+                }
+                for i, (y, x) in enumerate(coords)
+            ]
+        }
+    }
+
+
+def test_parse_census_ambiguous_far_apart_is_unmatched():
+    assert parse_census(_census((45.50, -122.68), (44.05, -123.09))) is None
+
+
+def test_parse_census_near_duplicates_ok():
+    assert parse_census(_census((45.5000, -122.6800), (45.5004, -122.6803))) is not None
+
+
+def test_nominatim_state_must_match_address():
+    from netbox_poweroutage.geocode import nominatim_acceptable
+
+    hit = parse_nominatim(
+        [{"lat": "45.49", "lon": "-122.68", "display_name": "Pavilion Loop, Portland, Oregon, 97239, United States"}]
+    )
+    assert nominatim_acceptable("3215 SW Pavilion Loop, Portland, OR 97239", hit) is True
+    far = parse_nominatim(
+        [{"lat": "33.7", "lon": "-84.4", "display_name": "Tax Lot 3000, Atlanta, Georgia, United States"}]
+    )
+    assert nominatim_acceptable("Tax Lot 3000, Beaverton, OR 97006", far) is False
+    assert nominatim_acceptable("1515 SWFifth Avenue", hit) is False  # no state token: never fall back

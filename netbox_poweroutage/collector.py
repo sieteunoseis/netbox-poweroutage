@@ -40,6 +40,7 @@ class CollectionPlan:
     end_ids: set[tuple[str, str]] = field(default_factory=set)
     feeds: list[FeedRecord] = field(default_factory=list)
     failed_sources: dict[str, str] = field(default_factory=dict)
+    ran: set[str] = field(default_factory=set)
 
 
 def plan_collection(
@@ -48,15 +49,24 @@ def plan_collection(
 ) -> CollectionPlan:
     plan = CollectionPlan()
     for source, result in results.items():
+        plan.ran.add(source)
         if isinstance(result, Exception):
             plan.failed_sources[source] = str(result)
             continue
         feeds, records = result
         seen = {r.key for r in records}
         plan.feeds.extend(feeds)
-        plan.upsert.extend(records)
+        plan.upsert.extend({r.key: r for r in records}.values())  # duplicate keys break ON CONFLICT
         plan.end_ids |= {k for k in active_ids if k[0] == source and k not in seen}
     return plan
+
+
+def fetch_source(adapter):
+    """adapter.fetch(), with ANY exception returned as a failure so other sources still save."""
+    try:
+        return adapter.fetch()
+    except Exception as exc:  # noqa: BLE001 - one broken source must not abort the run
+        return exc
 
 
 def _config() -> dict:
@@ -149,6 +159,10 @@ def _save_feeds(plan: CollectionPlan, now: datetime):
                 "checked_at": now,
             },
         )
+    # Successful sources: drop feed rows (and failure placeholders) not reported this run.
+    for source in {f.source for f in plan.feeds} | (set(plan.ran) - set(plan.failed_sources)):
+        current = {f.utility_id for f in plan.feeds if f.source == source}
+        UtilityFeed.objects.filter(source=source).exclude(utility_id__in=current).delete()
     for source, message in plan.failed_sources.items():
         updated = UtilityFeed.objects.filter(source=source).update(
             has_error=True, error_message=message[:2000], checked_at=now
@@ -248,7 +262,6 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
 
     from .models import Outage
     from .sources import REGISTRY
-    from .sources.base import SourceError
 
     logger = logger or logging.getLogger(__name__)
     now = now or datetime.now(timezone.utc)
@@ -264,16 +277,20 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
         adapter = adapter_cls(cfg)
         if not force and not _due(slug, adapter.min_interval_minutes(), now):
             continue
-        try:
-            feeds, records = adapter.fetch()
-            if slug == "pge" and cfg.get("pge_details"):
+        result = fetch_source(adapter)
+        if isinstance(result, Exception):
+            logger.error("%s failed: %s", slug, result)
+            results[slug] = result
+            continue
+        feeds, records = result
+        if slug == "pge" and cfg.get("pge_details"):
+            try:
                 records = _with_pge_details(adapter, records, sites, now)
                 _restore_detail_times(records)
-            results[slug] = (feeds, records)
-            logger.info("%s: %d outages", slug, len(records))
-        except SourceError as exc:
-            logger.error("%s failed: %s", slug, exc)
-            results[slug] = exc
+            except Exception as exc:  # noqa: BLE001 - details are optional
+                logger.warning("PGE details skipped: %s", exc)
+        results[slug] = (feeds, records)
+        logger.info("%s: %d outages", slug, len(records))
 
     summary = {"sources": {}, "matches": 0}
     with transaction.atomic():

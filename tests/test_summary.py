@@ -45,3 +45,15 @@ def test_feed_is_stale():
     assert feed_is_stale(now - timedelta(minutes=61), 60, now) is True
     assert feed_is_stale(now - timedelta(minutes=59), 60, now) is False
     assert feed_is_stale(None, 60, now) is True
+
+
+def test_has_coords_requires_both():
+    from netbox_poweroutage.summary import has_coords
+
+    class S:
+        def __init__(self, lat, lon):
+            self.latitude, self.longitude = lat, lon
+
+    assert has_coords(S(45.5, -122.6)) is True
+    assert has_coords(S(45.5, None)) is False
+    assert has_coords(S(None, -122.6)) is False

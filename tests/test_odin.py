@@ -79,3 +79,12 @@ def test_odin_county_only_same_utility_county_merged():
     assert recs[0].external_id == "county:1579:53005"
     assert recs[0].meters_out == 6
     assert len(recs[0].raw["events"]) == 2
+
+
+def test_relevant_feeds_only_utilities_with_records(parsed):
+    from netbox_poweroutage.sources.odin import relevant_feeds
+
+    feeds, recs = parsed
+    kept = relevant_feeds(feeds, recs)
+    assert {f.utility_id for f in kept} == {r.utility_id for r in recs}
+    assert len(kept) < len(feeds)

@@ -14,7 +14,7 @@ from utilities.views import ViewTab, register_model_view
 
 from .collector import _config, run_collection
 from .models import Outage, SiteOutage, UtilityFeed
-from .summary import RADIUS_CHOICES, MatchRow, feed_is_stale, parse_radius, summarize_site
+from .summary import RADIUS_CHOICES, MatchRow, feed_is_stale, has_coords, parse_radius, summarize_site
 
 TAB_WEIGHT = int(_config().get("tab_weight", 9006))
 
@@ -73,7 +73,7 @@ class DashboardView(LoginRequiredMixin, PermissionRequiredMixin, View):
             if not summary:
                 continue
             rows.append({"site": site, "s": summary})
-            if site.latitude is not None:
+            if has_coords(site):
                 map_sites.append(
                     {"id": site.pk, "name": site.name, "lat": float(site.latitude), "lon": float(site.longitude)}
                 )
@@ -123,9 +123,9 @@ class SitePowerOutageView(generic.ObjectView):
             if m.match_kind == "county" or m.distance_miles <= radius
         ]
         matches.sort(key=lambda m: (m.distance_miles is None, m.distance_miles or 0))
-        has_coords = site.latitude is not None and site.longitude is not None
+        site_has_coords = has_coords(site)
         map_data = None
-        if has_coords:
+        if site_has_coords:
             map_data = {
                 "center": [float(site.latitude), float(site.longitude)],
                 "radius_miles": radius,
@@ -141,7 +141,7 @@ class SitePowerOutageView(generic.ObjectView):
             "radius_choices": RADIUS_CHOICES,
             "matches": matches,
             "meters_total": sum(m.outage.meters_out or 0 for m in matches),
-            "has_coords": has_coords,
+            "has_coords": site_has_coords,
             "map_data": map_data,
             **_feeds_context(cfg, _now()),
         }
@@ -149,19 +149,19 @@ class SitePowerOutageView(generic.ObjectView):
 
 
 class GeocodeView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """Read-only: lists sites lacking coordinates. Geocoding itself runs from the command (takes minutes)."""
+
     permission_required = "dcim.change_site"
     template_name = "netbox_poweroutage/geocode.html"
 
     def get(self, request):
-        missing = Site.objects.filter(latitude__isnull=True).count()
-        return render(request, self.template_name, {"report": None, "missing": missing})
+        from .models import SiteLocation
 
-    def post(self, request):
-        from .geocode import run_geocode
-
-        apply = request.POST.get("apply") == "1"
-        report = run_geocode(apply=apply, overwrite=request.POST.get("overwrite") == "1")
-        if apply:
-            messages.success(request, f"Wrote coordinates for {len(report['matched'])} sites.")
-        missing = Site.objects.filter(latitude__isnull=True).count()
-        return render(request, self.template_name, {"report": report, "missing": missing})
+        missing = Site.objects.filter(latitude__isnull=True).order_by("name").only("pk", "name", "physical_address")
+        with_county = SiteLocation.objects.exclude(county_fips__isnull=True).count()
+        total = Site.objects.count()
+        return render(
+            request,
+            self.template_name,
+            {"missing": missing, "total": total, "located": total - missing.count(), "with_county": with_county},
+        )

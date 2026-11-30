@@ -12,11 +12,14 @@ from dataclasses import dataclass
 import requests
 
 from . import http
+from .geo import haversine_miles
 
 CENSUS_ADDRESS_URL = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress"
 CENSUS_COORDS_URL = "https://geocoding.geo.census.gov/geocoder/geographies/coordinates"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 CENSUS_PARAMS = {"benchmark": "Public_AR_Current", "vintage": "Current_Current", "layers": "Counties", "format": "json"}
+AMBIGUOUS_MILES = 1.0
+STATE_NAMES = {"OR": "Oregon", "WA": "Washington", "AK": "Alaska"}
 STATE_TOKEN = re.compile(r",\s*(OR|WA|AK|OREGON|WASHINGTON|ALASKA)\b")
 _last_nominatim = [0.0]
 
@@ -47,6 +50,10 @@ def parse_census(data: dict) -> GeoResult | None:
         return None
     m = matches[0]
     c = m.get("coordinates") or {}
+    for other in matches[1:]:  # several candidates far apart = ambiguous, don't guess
+        oc = other.get("coordinates") or {}
+        if haversine_miles(float(c["y"]), float(c["x"]), float(oc["y"]), float(oc["x"])) > AMBIGUOUS_MILES:
+            return None
     return GeoResult(
         round(float(c["y"]), 6), round(float(c["x"]), 6), _county(m), m.get("matchedAddress", ""), "census"
     )
@@ -59,6 +66,16 @@ def parse_nominatim(data: list) -> GeoResult | None:
     return GeoResult(
         round(float(hit["lat"]), 6), round(float(hit["lon"]), 6), None, hit.get("display_name", ""), "nominatim"
     )
+
+
+def nominatim_acceptable(address: str, result: GeoResult) -> bool:
+    """Only accept an OpenStreetMap hit in the same state the address names."""
+    m = STATE_TOKEN.search(normalize_address(address))
+    if not m:
+        return False
+    token = m.group(1)
+    name = STATE_NAMES.get(token, token.title())
+    return f", {name}," in f"{result.matched_address},"
 
 
 def plan_geocode(
@@ -91,6 +108,8 @@ def lookup(address: str, timeout: int = 30, sess=None) -> GeoResult | None:
     result = parse_census(http.get_json(sess, CENSUS_ADDRESS_URL, {**CENSUS_PARAMS, "address": address}, timeout))
     if result:
         return result
+    if not STATE_TOKEN.search(normalize_address(address)):
+        return None
     wait = 1.0 - (time.monotonic() - _last_nominatim[0])
     if wait > 0:
         time.sleep(wait)
@@ -98,6 +117,8 @@ def lookup(address: str, timeout: int = 30, sess=None) -> GeoResult | None:
     result = parse_nominatim(
         http.get_json(sess, NOMINATIM_URL, {"q": address, "format": "json", "countrycodes": "us", "limit": 1}, timeout)
     )
+    if result and not nominatim_acceptable(address, result):
+        return None
     if result:
         try:
             result.county_fips = _county_for_point(sess, result.latitude, result.longitude, timeout)

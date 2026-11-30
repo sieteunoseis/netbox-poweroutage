@@ -1,7 +1,7 @@
 """Base class every outage source adapter implements."""
 
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import datetime, timezone
 
 from ..records import FeedRecord, OutageRecord
 
@@ -14,9 +14,10 @@ def parse_time(value) -> datetime | None:
     if not value:
         return None
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except ValueError:
         return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 class OutageSourceAdapter(ABC):

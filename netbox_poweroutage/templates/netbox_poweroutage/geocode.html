@@ -8,42 +8,28 @@
     <div class="col-12">
         <div class="card mb-3">
             <div class="card-body">
-                <p>Looks up each site's physical address (US Census geocoder, OpenStreetMap fallback) and fills in latitude, longitude and county. <strong>{{ missing }}</strong> sites have no coordinates. Addresses that can't be matched are listed, never guessed.</p>
-                <form method="post" class="d-inline">{% csrf_token %}
-                    <button class="btn btn-outline-primary" type="submit"><i class="mdi mdi-magnify"></i> Dry run</button>
-                </form>
-                {% if report and not report.applied %}
-                <form method="post" class="d-inline ms-2">{% csrf_token %}
-                    <input type="hidden" name="apply" value="1">
-                    <button class="btn btn-primary" type="submit"><i class="mdi mdi-content-save"></i> Apply {{ report.matched|length }} matches</button>
-                </form>
-                {% endif %}
-                <p class="text-muted small mt-2 mb-0">A run takes a few minutes (about one lookup per unique address).</p>
+                <p><strong>{{ located }}</strong> of {{ total }} sites have coordinates; {{ with_county }} have a county. Sites without coordinates never match an outage by distance.</p>
+                <p class="mb-1">Geocoding takes several minutes (one lookup per unique address), so it runs from the command line on the NetBox host:</p>
+<pre class="mb-2">python manage.py geocode_sites            # dry run: lists matched / unmatched / skipped
+python manage.py geocode_sites --apply    # write latitude, longitude and county</pre>
+                <p class="text-muted small mb-0">US Census geocoder first, OpenStreetMap fallback only within the address's own state. Ambiguous or unmatched addresses are listed, never guessed — fix them on the site and re-run.</p>
             </div>
         </div>
-        {% if report %}
         <div class="card mb-3">
-            <div class="card-header"><h5 class="card-title mb-0">
-                {% if report.applied %}Applied{% else %}Dry run{% endif %}:
-                <span class="badge text-bg-success">{{ report.matched|length }} matched</span>
-                <span class="badge text-bg-warning">{{ report.unmatched|length }} unmatched</span>
-                <span class="badge text-bg-secondary">{{ report.skipped|length }} skipped</span>
-                <span class="badge text-bg-danger">{{ report.errors|length }} errors</span>
-                <span class="badge text-bg-info">{{ report.counties_added|length }} counties added</span>
-            </h5></div>
+            <div class="card-header"><h5 class="card-title mb-0">Sites without coordinates <span class="badge text-bg-warning ms-2">{{ missing|length }}</span></h5></div>
             <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Result</th><th>Site</th><th>Address</th><th>Detail</th></tr></thead>
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Site</th><th>Physical address</th></tr></thead>
                     <tbody>
-                    {% for i, name, addr in report.unmatched %}<tr><td><span class="badge text-bg-warning">Unmatched</span></td><td>{{ name }}</td><td>{{ addr }}</td><td></td></tr>{% endfor %}
-                    {% for i, name, addr, reason in report.skipped %}<tr><td><span class="badge text-bg-secondary">Skipped</span></td><td>{{ name }}</td><td>{{ addr|placeholder }}</td><td>{{ reason }}</td></tr>{% endfor %}
-                    {% for i, name, addr, err in report.errors %}<tr><td><span class="badge text-bg-danger">Error</span></td><td>{{ name }}</td><td>{{ addr }}</td><td>{{ err }}</td></tr>{% endfor %}
-                    {% for i, name, addr, res in report.matched %}<tr><td><span class="badge text-bg-success">{{ res.source }}</span></td><td>{{ name }}</td><td>{{ addr }}</td><td>{{ res.latitude }}, {{ res.longitude }} · county {{ res.county_fips|placeholder }}</td></tr>{% endfor %}
+                    {% for s in missing %}
+                        <tr><td><a href="{{ s.get_absolute_url }}">{{ s.name }}</a></td><td>{{ s.physical_address|placeholder }}</td></tr>
+                    {% empty %}
+                        <tr><td colspan="2" class="text-muted">Every site has coordinates.</td></tr>
+                    {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

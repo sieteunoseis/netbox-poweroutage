@@ -5,7 +5,7 @@ A NetBox plugin that shows utility power outages near your sites.
 - **Dashboard** — every site with active outages within a chosen radius (5/10/25/50 miles), with a map and a utility feed freshness table.
 - **Site tab** — a "Power Outage" tab on each site with a map (site pin, radius ring, outage dots sized by customers out) and a list of nearby outages.
 - **Background collector** — a NetBox system job pulls outages every few minutes and stores them; pages never call the outage sources directly.
-- **Geocode Sites** — fills in site latitude/longitude from the physical address (US Census geocoder, OpenStreetMap fallback).
+- **Geocode Sites** — a page listing sites without coordinates, and a `geocode_sites` command that fills in site latitude/longitude from the physical address (US Census geocoder, OpenStreetMap fallback).
 - **Read-only REST API** — outages, site matches and feeds.
 
 ## Data sources

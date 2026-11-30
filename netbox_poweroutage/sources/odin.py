@@ -108,6 +108,12 @@ def parse_odin(
     return feeds, records
 
 
+def relevant_feeds(feeds: list[FeedRecord], records: list[OutageRecord]) -> list[FeedRecord]:
+    """ODIN /odi/status is nationwide; keep only utilities that have outages in the pulled states."""
+    ids = {r.utility_id for r in records}
+    return [f for f in feeds if f.utility_id in ids]
+
+
 class OdinAdapter(OutageSourceAdapter):
     slug = "odin"
 
@@ -129,7 +135,7 @@ class OdinAdapter(OutageSourceAdapter):
                 state_feeds, state_records = parse_odin(map_json, {"outage": events}, status, state)
                 feeds = feeds or state_feeds
                 records.extend(state_records)
-            return feeds, records
+            return relevant_feeds(feeds, records), records
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
             raise SourceError(f"ODIN: {exc}") from exc
 

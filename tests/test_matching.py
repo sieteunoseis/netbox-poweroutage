@@ -52,6 +52,23 @@ def test_suppressed_utilities_fresh_primary():
     assert suppressed_utilities(_feeds(5), ["pge", "odin"], 60, NOW) == {"odin": {"15248"}}
 
 
-def test_suppressed_utilities_stale_primary_falls_back():
-    assert "15248" not in suppressed_utilities(_feeds(61), ["pge", "odin"], 60, NOW).get("odin", set())
-    assert "15248" not in suppressed_utilities(_feeds(5, True), ["pge", "odin"], 60, NOW).get("odin", set())
+def test_suppressed_utilities_error_primary_falls_back_to_fresh():
+    feeds = _feeds(5, True) + [FeedRecord("odin", "15248", "PGE", last_received=NOW)]
+    feeds = [f for f in feeds if not (f.source == "odin" and f.utility_id == "15248" and f.last_received != NOW)]
+    assert suppressed_utilities(feeds, ["pge", "odin"], 60, NOW) == {"pge": {"15248"}}
+
+
+def test_suppressed_stale_primary_uses_fresh_fallback_only():
+    feeds = [
+        FeedRecord("pge", "15248", "PGE", last_received=NOW - timedelta(minutes=90)),
+        FeedRecord("odin", "15248", "PGE", last_received=NOW - timedelta(minutes=5)),
+    ]
+    assert suppressed_utilities(feeds, ["pge", "odin"], 60, NOW) == {"pge": {"15248"}}
+
+
+def test_suppressed_nothing_fresh_keeps_top_priority_only():
+    feeds = [
+        FeedRecord("pge", "15248", "PGE", last_received=NOW - timedelta(minutes=90)),
+        FeedRecord("odin", "15248", "PGE", last_received=NOW - timedelta(days=7), has_error=True),
+    ]
+    assert suppressed_utilities(feeds, ["pge", "odin"], 60, NOW) == {"odin": {"15248"}}
