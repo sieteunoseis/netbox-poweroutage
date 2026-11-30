@@ -65,3 +65,12 @@ def feed_is_stale(last_received: datetime | None, stale_after_minutes: int, now:
 
 def has_coords(site) -> bool:
     return site.latitude is not None and site.longitude is not None
+
+
+DIRECT_SOURCES = {"pge"}  # single-utility sources: always shown so their staleness is visible
+
+
+def feeds_to_show(feeds: list, matched: set[tuple[str, str]], always_sources: set[str] = DIRECT_SOURCES) -> list:
+    """Feeds that matter: utilities with an outage matched in this scope (matches already exclude
+    suppressed sources), plus direct single-utility sources."""
+    return [f for f in feeds if f.source in always_sources or (f.source, f.utility_id) in matched]

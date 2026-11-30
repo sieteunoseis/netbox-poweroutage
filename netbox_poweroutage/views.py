@@ -14,7 +14,15 @@ from utilities.views import ViewTab, register_model_view
 
 from .collector import _config, run_collection
 from .models import Outage, SiteOutage, UtilityFeed
-from .summary import RADIUS_CHOICES, MatchRow, feed_is_stale, has_coords, parse_radius, summarize_site
+from .summary import (
+    RADIUS_CHOICES,
+    MatchRow,
+    feed_is_stale,
+    feeds_to_show,
+    has_coords,
+    parse_radius,
+    summarize_site,
+)
 
 TAB_WEIGHT = int(_config().get("tab_weight", 9006))
 
@@ -42,15 +50,19 @@ def _outage_json(o: Outage, distance=None) -> dict:
     }
 
 
-def _feeds_context(cfg: dict, now: datetime) -> dict:
-    feeds = list(UtilityFeed.objects.filter(source__in=cfg["sources"]))
+def _feeds_context(cfg: dict, now: datetime, site=None) -> dict:
+    """Only feeds that matter for this scope: utilities matched to the site (or any site), plus direct sources."""
+    matches = SiteOutage.objects.filter(outage__ended_at__isnull=True)
+    if site is not None:
+        matches = matches.filter(site=site)
+    matched = set(matches.values_list("outage__source", "outage__utility_id").distinct())
+    feeds = feeds_to_show(list(UtilityFeed.objects.filter(source__in=cfg["sources"])), matched)
     stale_after = int(cfg["stale_after_minutes"])
     for f in feeds:
         f.stale = feed_is_stale(f.last_received, stale_after, now)
-    with_outages = [f for f in feeds if (f.total_outages or 0) > 0 or f.has_error]
     return {
-        "feeds": sorted(with_outages, key=lambda f: (f.source, f.utility_name)),
-        "stale_count": sum(1 for f in with_outages if f.stale or f.has_error),
+        "feeds": sorted(feeds, key=lambda f: (f.source, f.utility_name)),
+        "stale_count": sum(1 for f in feeds if f.stale or f.has_error),
         "last_collected": UtilityFeed.objects.aggregate(m=Max("checked_at"))["m"],
         "stale_after": stale_after,
     }
@@ -143,7 +155,7 @@ class SitePowerOutageView(generic.ObjectView):
             "meters_total": sum(m.outage.meters_out or 0 for m in matches),
             "has_coords": site_has_coords,
             "map_data": map_data,
-            **_feeds_context(cfg, _now()),
+            **_feeds_context(cfg, _now(), site=site),
         }
         return render(request, self.template_name, context)
 

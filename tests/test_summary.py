@@ -58,3 +58,19 @@ def test_has_coords_requires_both():
     assert has_coords(S(45.5, -122.6)) is True
     assert has_coords(S(45.5, None)) is False
     assert has_coords(S(None, -122.6)) is False
+
+
+def test_feeds_to_show_only_matched_plus_direct():
+    from types import SimpleNamespace as F
+
+    from netbox_poweroutage.summary import feeds_to_show
+
+    feeds = [
+        F(source="pge", utility_id="15248"),
+        F(source="odin", utility_id="15248"),  # suppressed: no matches use it
+        F(source="odin", utility_id="14354"),  # PacifiCorp, matched
+        F(source="odin", utility_id="20169"),  # Avista, nothing near our sites
+    ]
+    shown = feeds_to_show(feeds, {("pge", "15248"), ("odin", "14354")}, {"pge"})
+    assert [(f.source, f.utility_id) for f in shown] == [("pge", "15248"), ("odin", "14354")]
+    assert [f.source for f in feeds_to_show(feeds, set(), {"pge"})] == ["pge"]
