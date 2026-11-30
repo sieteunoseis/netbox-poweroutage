@@ -52,3 +52,14 @@ def test_fetch_source_turns_unexpected_error_into_failure():
 
     result = fetch_source(Broken())
     assert isinstance(result, Exception) and "no attribute" in str(result)
+
+
+def test_diff_matches_only_changes():
+    from netbox_poweroutage.collector import diff_matches
+
+    existing = {(1, 10): (0.5, "distance"), (1, 11): (2.0, "distance"), (2, 12): (None, "county")}
+    desired = {(1, 10): (0.5, "distance"), (1, 11): (2.5, "distance"), (3, 13): (1.0, "distance")}
+    insert, delete, update = diff_matches(existing, desired)
+    assert insert == {(3, 13): (1.0, "distance")}
+    assert delete == {(2, 12)}
+    assert update == {(1, 11): (2.5, "distance")}

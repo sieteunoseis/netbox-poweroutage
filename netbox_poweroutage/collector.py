@@ -61,6 +61,14 @@ def plan_collection(
     return plan
 
 
+def diff_matches(existing: dict, desired: dict) -> tuple[dict, set, dict]:
+    """(site_id, outage_id) -> (distance, kind). Returns (insert, delete, update) so a run only writes changes."""
+    insert = {k: v for k, v in desired.items() if k not in existing}
+    delete = {k for k in existing if k not in desired}
+    update = {k: v for k, v in desired.items() if k in existing and existing[k] != v}
+    return insert, delete, update
+
+
 def fetch_source(adapter):
     """adapter.fetch(), with ANY exception returned as a failure so other sources still save."""
     try:
@@ -240,18 +248,28 @@ def _rebuild_matches(sites: list[SitePoint], cfg: dict, now: datetime) -> int:
     from .models import SiteLocation
 
     # Site FKs have no DB constraint (shared DB with prod); drop rows for sites deleted elsewhere.
-    SiteLocation.objects.exclude(site_id__in=Site.objects.values("pk")).delete()
-    SiteOutage.objects.all().delete()
+    live_sites = Site.objects.values("pk")
+    SiteLocation.objects.exclude(site_id__in=live_sites).delete()
+    SiteOutage.objects.exclude(site_id__in=live_sites).delete()
+
+    desired = {}
+    for m in matches:
+        outage = by_key[(m.source, m.external_id)]
+        desired[(m.site_id, outage.pk)] = (m.distance_miles, m.match_kind)
+    rows = SiteOutage.objects.values_list("pk", "site_id", "outage_id", "distance_miles", "match_kind")
+    existing = {(s_id, o_id): (d, k) for _, s_id, o_id, d, k in rows}
+    pk_of = {(s_id, o_id): pk for pk, s_id, o_id, _, _ in rows}
+    insert, delete, update = diff_matches(existing, desired)
+    if delete:
+        SiteOutage.objects.filter(pk__in=[pk_of[k] for k in delete]).delete()
+    if update:
+        changed = [
+            SiteOutage(pk=pk_of[k], site_id=k[0], outage_id=k[1], distance_miles=v[0], match_kind=v[1])
+            for k, v in update.items()
+        ]
+        SiteOutage.objects.bulk_update(changed, ["distance_miles", "match_kind"], batch_size=1000)
     SiteOutage.objects.bulk_create(
-        [
-            SiteOutage(
-                site_id=m.site_id,
-                outage=by_key[(m.source, m.external_id)],
-                distance_miles=m.distance_miles,
-                match_kind=m.match_kind,
-            )
-            for m in matches
-        ],
+        [SiteOutage(site_id=k[0], outage_id=k[1], distance_miles=v[0], match_kind=v[1]) for k, v in insert.items()],
         batch_size=1000,
     )
     return len(matches)

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from .geo import haversine_miles, within
 from .records import FeedRecord, OutageRecord
 
-MAX_MATCH_MILES = 50
+MAX_MATCH_MILES = 5
 
 
 @dataclass

@@ -2,7 +2,7 @@
 
 A NetBox plugin that shows utility power outages near your sites.
 
-- **Dashboard** — every site with active outages within a chosen radius (5/10/25/50 miles), with a map and a utility feed freshness table.
+- **Dashboard** — every site with active outages within a chosen radius (½, 1, 2 or 5 miles; default 1), with a map and a utility feed freshness table.
 - **Site tab** — a "Power Outage" tab on each site with a map (site pin, radius ring, outage dots sized by customers out) and a list of nearby outages.
 - **Background collector** — a NetBox system job pulls outages every few minutes and stores them; pages never call the outage sources directly.
 - **Geocode Sites** — a page listing sites without coordinates, and a `geocode_sites` command that fills in site latitude/longitude from the physical address (US Census geocoder, OpenStreetMap fallback).
@@ -53,7 +53,7 @@ Then run `manage.py migrate` and restart NetBox.
 | `collect_interval_minutes` | `5` | System job interval |
 | `pge_interval_minutes` | `15` | Minimum minutes between PGE polls |
 | `pge_details` | `False` | Fetch cause / crew status / estimated restore per PGE outage (one extra call per nearby outage). Off until the request format is confirmed |
-| `default_radius_miles` | `10` | Default radius on the dashboard and site tab |
+| `default_radius_miles` | `1` | Default radius on the dashboard and site tab |
 | `stale_after_minutes` | `60` | A utility feed older than this is flagged stale |
 | `retention_days` | `90` | Ended outages older than this are purged |
 | `timeout` | `30` | HTTP timeout in seconds |

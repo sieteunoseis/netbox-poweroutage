@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from netbox_poweroutage.matching import SitePoint, match_sites, suppressed_utilities
+from netbox_poweroutage.matching import MAX_MATCH_MILES, SitePoint, match_sites, suppressed_utilities
 from netbox_poweroutage.records import FeedRecord
 from netbox_poweroutage.sources.odin import parse_odin
 from netbox_poweroutage.sources.pge import parse_pge_events
@@ -16,7 +16,7 @@ def _odin(fixture):
 def test_brb_pge_10mi(fixture):
     _, recs = parse_pge_events(fixture("pge_all_events.json"))
     meters = {r.external_id: r.meters_out for r in recs}
-    near = [m for m in match_sites([BRB], recs) if m.distance_miles <= 10]
+    near = [m for m in match_sites([BRB], recs, max_miles=10) if m.distance_miles <= 10]
     assert len(near) == 126
     assert sum(meters[m.external_id] for m in near) == 9862
     assert all(m.match_kind == "distance" and m.site_id == 1 for m in near)
@@ -72,3 +72,9 @@ def test_suppressed_nothing_fresh_keeps_top_priority_only():
         FeedRecord("odin", "15248", "PGE", last_received=NOW - timedelta(days=7), has_error=True),
     ]
     assert suppressed_utilities(feeds, ["pge", "odin"], 60, NOW) == {"odin": {"15248"}}
+
+
+def test_max_match_miles_is_5(fixture):
+    assert MAX_MATCH_MILES == 5
+    _, recs = parse_pge_events(fixture("pge_all_events.json"))
+    assert all(m.distance_miles <= 5 for m in match_sites([BRB], recs))

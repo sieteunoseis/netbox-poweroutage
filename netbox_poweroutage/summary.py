@@ -3,15 +3,18 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-RADIUS_CHOICES = (5, 10, 25, 50)
+RADIUS_CHOICES = (0.5, 1, 2, 5)
 
 
-def parse_radius(value, default: int) -> int:
+def parse_radius(value, default: float) -> float:
     try:
-        r = int(value)
+        r = float(value)
     except (TypeError, ValueError):
         return default
-    return r if r in RADIUS_CHOICES else default
+    for choice in RADIUS_CHOICES:
+        if r == choice:
+            return choice
+    return default
 
 
 @dataclass

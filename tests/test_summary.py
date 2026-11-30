@@ -4,14 +4,15 @@ from netbox_poweroutage.summary import RADIUS_CHOICES, MatchRow, feed_is_stale, 
 
 
 def test_radius_choices():
-    assert RADIUS_CHOICES == (5, 10, 25, 50)
+    assert RADIUS_CHOICES == (0.5, 1, 2, 5)
 
 
 def test_parse_radius_valid_and_invalid():
-    assert parse_radius("25", 10) == 25
-    assert parse_radius("7", 10) == 10
-    assert parse_radius("abc", 10) == 10
-    assert parse_radius(None, 10) == 10
+    assert parse_radius("0.5", 1) == 0.5
+    assert parse_radius("2", 1) == 2
+    assert parse_radius("10", 1) == 1
+    assert parse_radius("abc", 1) == 1
+    assert parse_radius(None, 1) == 1
 
 
 def row(dist, meters, kind="distance", utility="PGE", cause=None, ert=None):
