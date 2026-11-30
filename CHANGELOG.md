@@ -8,4 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - Unreleased
 
 ### Added
-- Initial plugin scaffold
+- Background collector (NetBox system job, every 5 minutes) storing outages, utility feed freshness and site matches
+- Portland General Electric source (public GraphQL API behind portlandgeneral.com, polled every 15 minutes)
+- ODIN source (public `/odi` status, map and event endpoints; Oregon and Washington by default)
+- Source priority: a fresh higher-priority feed suppresses lower-priority data for the same utility
+- Distance matching up to 50 miles and county matching for county-level reports
+- Power Outages dashboard with radius selector (5/10/25/50 mi), map and feed freshness table
+- Power Outage tab on every site with map (radius ring, outage dots sized by customers out) and outage list
+- Geocode Sites page and `geocode_sites` command (US Census geocoder, OpenStreetMap fallback; dry run by default)
+- `collect_outages` command and Refresh now button
+- Read-only REST API: outages, site-outages, feeds
