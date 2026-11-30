@@ -76,3 +76,8 @@ def test_nominatim_state_must_match_address():
     )
     assert nominatim_acceptable("Tax Lot 3000, Beaverton, OR 97006", far) is False
     assert nominatim_acceptable("1515 SWFifth Avenue", hit) is False  # no state token: never fall back
+
+
+def test_geocode_plan_requires_state():
+    plan, skipped = plan_geocode([(1, "2055 Exchange Street, Suite 230")], overwrite=False, have_coords=set())
+    assert plan == {} and dict(skipped)[1] == "no state in address"

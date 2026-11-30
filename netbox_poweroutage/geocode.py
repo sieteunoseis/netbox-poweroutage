@@ -89,8 +89,10 @@ def plan_geocode(
         norm = normalize_address(address)
         if not norm or norm == "N/A":
             skipped.append((site_id, "no address"))
-        elif not re.search(r"\d", norm) and not STATE_TOKEN.search(norm):
+        elif not re.search(r"\d", norm):
             skipped.append((site_id, "unusable address"))
+        elif not STATE_TOKEN.search(norm):
+            skipped.append((site_id, "no state in address"))
         else:
             plan.setdefault(norm, []).append(site_id)
     return plan, skipped
