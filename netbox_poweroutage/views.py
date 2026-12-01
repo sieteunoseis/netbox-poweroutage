@@ -98,7 +98,13 @@ class DashboardView(LoginRequiredMixin, PermissionRequiredMixin, View):
             "radius": radius,
             "radius_choices": RADIUS_CHOICES,
             "rows": rows,
-            "map_data": {"center": None, "radius_miles": None, "sites": map_sites, "outages": map_outages},
+            "map_data": {
+                "center": None,
+                "radius_miles": None,
+                "sites": map_sites,
+                "outages": map_outages,
+                "carto_key": cfg["carto_api_key"],
+            },
             **_feeds_context(cfg, now),
         }
         return render(request, "netbox_poweroutage/dashboard.html", context)
@@ -145,6 +151,7 @@ class SitePowerOutageView(generic.ObjectView):
                     {"id": site.pk, "name": site.name, "lat": float(site.latitude), "lon": float(site.longitude)}
                 ],
                 "outages": [_outage_json(m.outage, m.distance_miles) for m in matches],
+                "carto_key": cfg["carto_api_key"],
             }
         context = {
             "object": site,

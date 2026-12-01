@@ -60,6 +60,7 @@ Then run `manage.py migrate` and restart NetBox.
 | `timeout` | `30` | HTTP timeout in seconds |
 | `tab_weight` | `9006` | Site tab ordering weight |
 | `top_level_menu` | `False` | Show a top-level menu instead of items under Plugins |
+| `carto_api_key` | `""` | CARTO Basemaps key; when set, maps use keyed Voyager (light) / Dark Matter (dark) tiles |
 
 ## Commands
 

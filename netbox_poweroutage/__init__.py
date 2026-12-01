@@ -8,7 +8,7 @@ dashboard and a per-site map tab.
 
 from netbox.plugins import PluginConfig
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 
 class PowerOutageConfig(PluginConfig):
@@ -39,6 +39,7 @@ class PowerOutageConfig(PluginConfig):
         "timeout": 30,
         "tab_weight": 9006,
         "top_level_menu": False,
+        "carto_api_key": "",
     }
 
     def ready(self):

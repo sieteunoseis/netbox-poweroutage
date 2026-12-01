@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-poweroutage"
-version = "0.1.0"
+version = "0.1.1"
 description = "Show utility power outages (PGE, ODIN) near NetBox sites on a dashboard and per-site map tab"
 readme = "README.md"
 license = {text = "Apache-2.0"}

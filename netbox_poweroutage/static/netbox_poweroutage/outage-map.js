@@ -5,12 +5,20 @@
   if (!el || !dataEl || typeof L === "undefined") return;
   var data = JSON.parse(dataEl.textContent) || {};
   var dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
-  var tiles = dark
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-  var attribution = dark
-    ? "&copy; OpenStreetMap contributors &copy; CARTO"
-    : "&copy; OpenStreetMap contributors";
+  var key = data.carto_key;
+  var tiles, attribution;
+  if (key) {
+    tiles = "https://basemaps.cartocdn.com/rastertiles/" + (dark ? "dark_all" : "voyager") +
+      "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(key);
+    attribution = "&copy; OpenStreetMap contributors &copy; CARTO";
+  } else {
+    tiles = dark
+      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+    attribution = dark
+      ? "&copy; OpenStreetMap contributors &copy; CARTO"
+      : "&copy; OpenStreetMap contributors";
+  }
 
   var map = L.map(el, { scrollWheelZoom: false });
   L.tileLayer(tiles, { maxZoom: 18, attribution: attribution }).addTo(map);
