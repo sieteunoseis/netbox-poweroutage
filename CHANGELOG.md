@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - Unreleased
+
+### Added
+- `custom_feeds` setting: add any number of utilities that publish a JSON list of outages with coordinates (including GeoJSON and ArcGIS-style output), with no code. The README has a working Pacific Power example
+
 ## [0.1.1] - 2026-11-30
 
 ### Added

@@ -15,6 +15,7 @@ from utilities.views import ViewTab, register_model_view
 from .collector import _config, run_collection
 from .models import Outage, SiteOutage, UtilityFeed
 from .summary import (
+    DIRECT_SOURCES,
     RADIUS_CHOICES,
     MatchRow,
     feed_is_stale,
@@ -56,7 +57,8 @@ def _feeds_context(cfg: dict, now: datetime, site=None) -> dict:
     if site is not None:
         matches = matches.filter(site=site)
     matched = set(matches.values_list("outage__source", "outage__utility_id").distinct())
-    feeds = feeds_to_show(list(UtilityFeed.objects.filter(source__in=cfg["sources"])), matched)
+    direct = DIRECT_SOURCES | {f["slug"] for f in cfg["custom_feeds"]}
+    feeds = feeds_to_show(list(UtilityFeed.objects.filter(source__in=cfg["sources"])), matched, direct)
     stale_after = int(cfg["stale_after_minutes"])
     for f in feeds:
         f.stale = feed_is_stale(f.last_received, stale_after, now)

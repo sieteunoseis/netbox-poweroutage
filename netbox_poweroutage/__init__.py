@@ -1,14 +1,14 @@
 """
 NetBox Power Outage Plugin
 
-Collects utility power outages (Portland General Electric direct, DOE/ORNL ODIN) on a
+Collects utility power outages (Portland General Electric direct, DOE/ORNL ODIN, custom feeds) on a
 schedule, matches them to NetBox sites by distance or county, and shows them on a
 dashboard and a per-site map tab.
 """
 
 from netbox.plugins import PluginConfig
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 
 class PowerOutageConfig(PluginConfig):
@@ -25,6 +25,7 @@ class PowerOutageConfig(PluginConfig):
     required_settings = []
     default_settings = {
         "sources": ["pge", "odin"],
+        "custom_feeds": [],
         "odin_states": ["41", "53"],
         "odin_base_url": "https://odin.ornl.gov",
         "odin_client_id": "",

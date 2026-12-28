@@ -86,10 +86,11 @@ def _config() -> dict:
     from django.conf import settings
 
     from . import config
+    from .sources import with_custom_feeds
 
     merged = dict(config.default_settings)
     merged.update(settings.PLUGINS_CONFIG.get("netbox_poweroutage", {}))
-    return merged
+    return with_custom_feeds(merged)
 
 
 def site_points() -> list[SitePoint]:
@@ -286,7 +287,7 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
     from django.db import transaction
 
     from .models import Outage
-    from .sources import REGISTRY
+    from .sources import get_adapter
 
     logger = logger or logging.getLogger(__name__)
     now = now or datetime.now(timezone.utc)
@@ -295,11 +296,10 @@ def run_collection(now: datetime | None = None, force: bool = False, logger=None
 
     results = {}
     for slug in cfg["sources"]:
-        adapter_cls = REGISTRY.get(slug)
-        if not adapter_cls:
+        adapter = get_adapter(slug, cfg)
+        if not adapter:
             logger.warning("Unknown outage source %r ignored", slug)
             continue
-        adapter = adapter_cls(cfg)
         if not force and not _due(slug, adapter.min_interval_minutes(), now):
             continue
         result = fetch_source(adapter)
