@@ -20,7 +20,7 @@ class PowerOutageConfig(PluginConfig):
     version = __version__
     author = "Jeremy Worden"
     base_url = "poweroutage"
-    min_version = "4.7.5"
+    min_version = "4.7.7"
     max_version = "5.99"
     required_settings = []
     default_settings = {

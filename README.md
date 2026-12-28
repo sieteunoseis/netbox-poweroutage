@@ -26,7 +26,7 @@ This plugin is **Oregon-focused** today: the PGE source and the ODIN states defa
 
 ## Requirements
 
-- NetBox 4.7.5 or later
+- NetBox 4.7.7 or later
 - A running NetBox worker (`rqworker`) for the scheduled collector
 
 ## Installation
